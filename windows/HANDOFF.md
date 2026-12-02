@@ -36,18 +36,27 @@ dotnet test tests/IsleWin.Tests          # 139 tests, all passing
 - Tray icon menu: **Show/Hide island**, **Settings…** (also a double-click on the icon), **Quit**. Placement,
   hooks, Pomodoro, sounds and the Spotify sign-in are in Settings. `IsleWin.exe --settings` opens it at launch.
 
-## Pushing to the fork
+## Where the project lives, and pushing
 
-The local folder is **not** a git repo. The fork's `main` now tracks Matthew's upstream (fast-forwarded to
-1.3.2). `windows-port` is upstream main plus `windows/`. To push:
-1. Clone the fork to a temp folder: `git clone https://github.com/axavn/isle.git`, then `git checkout windows-port`.
-2. Copy `src tests docs IsleWindows.sln .gitignore` and the root docs (`README.md`, `PROJECT_BRIEF.md`,
-   `ROADMAP.md`, `HANDOFF.md`, `CLAUDE.md`, `AGENTS.md`) into its `windows/` folder, then delete every `bin/`, `obj/` and
-   `.vs/` folder. Don't touch his root files.
-3. Commit (end the message with the Co-Authored-By line) and `git push`.
+Since 2026-12-02 the project is a real git checkout of the fork: **`C:\Users\alexn\isle`**, branch
+`windows-port`, Windows code in its `windows/` folder (work from there). Remotes: `origin` = axavn/isle,
+`upstream` = matthewhamilton3141/isle. The old plain folder `C:\Users\alexn\isle-windows` is retired (left in
+place, not deleted; nothing reads it).
+- Push: commit in small, buildable steps (end each message with the Co-Authored-By line), then
+  `git push origin windows-port`.
+- The fork's `main` mirrors Matthew's upstream (fast-forward only). `windows-port` is upstream main plus
+  `windows/`, plus one note at the top of his root `README.md` pointing to the Windows port: keep it when
+  merging his updates (`git merge upstream/main` on `windows-port`). Don't change his other root files.
+- `windows-port` is the fork's default branch, so the repo's front page shows the note.
+- Releases: `scripts/package.ps1 -Version x.y.z` builds `out/IsleForWindows-x.y.z-win-x64.zip`; publish with the
+  GitHub CLI (`C:\Program Files\GitHub CLI\gh.exe`, installed 2026-12-02):
+  `gh release create windows-vx.y.z out/IsleForWindows-x.y.z-win-x64.zip --target windows-port --prerelease`.
+  Tags are `windows-v…` so they never collide with Matthew's `v…`.
 
-Only push when the user asks. Everything through session 3 is pushed (`windows-port` at 6c923ac, which
-also carries the Spotify Web API work; `main` at 7c9c8cf = his 1.3.2). Session 4 is **local only, not pushed**.
+Only push when the user asks. Everything through session 4 is pushed: `windows-port` at 98915cb (session 4 as
+four commits: activity line + countdown, hero clipping, Settings + looks, docs; each builds alone); `main` at
+7c9c8cf = his 1.3.2, which is still his latest. His upstream also has an old, unmerged `feat/windows-update`
+branch (an Electron port from 0.4.0) that uses a `windows/` folder too: it would clash if he ever merged it.
 
 ## Code map
 
@@ -102,7 +111,7 @@ Session 2 (2026-11-25, pushed):
   and readers share the file.
 - **Music:** the equalizer taps only the player's process via Windows process loopback (Spotify by default;
   re-aimed at the SMTC source; rebuilt on relaunch or a 5 s stall), not all system audio.
-- **Spotify on other devices** (after the push; local only): the Web API, opt-in from Settings › Music, formerly the tray's
+- **Spotify on other devices**: the Web API, opt-in from Settings › Music, formerly the tray's
   **Connect Spotify…** (each user's own Client ID; Spotify caps dev-mode apps at owner + 5 and needs Premium to
   own one). Used only when this PC's Spotify isn't playing (polling is suspended while it is): every 2 s while
   playing elsewhere (1 s while open), 10 s otherwise. Shows "Playing on <device>" above the title at the
@@ -144,7 +153,7 @@ Session 3 (2026-11-25, pushed as 6c923ac; built by three agents in isolated copi
   while the Claude face isn't in view only reveals it (Deny always denies); the review needs 0.5 s in view.
 - **Tests:** 93 passing (12 Pomodoro, 8 Shelf, 18 approval). The test project now targets Windows + WPF.
 
-Session 4 (2026-12-02, local only):
+Session 4 (2026-12-02, pushed as 94dece3..98915cb):
 - **Friendly activity line** (his `ClaudeActivity`): the working face's line under the headline, and the Home
   tile's second line while one session works, read "Editing App.cs", "Running dotnet", "Searching “Foo”",
   "Browsing example.com", "Delegating a task", "Using search files" (MCP). It used to be "Bash · <whole command>".

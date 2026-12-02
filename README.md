@@ -2,6 +2,11 @@
 
 **A Dynamic Island for the MacBook notch — for Spotify, Apple Music and Claude Code.**
 
+> **Isle for Windows.** This fork adds a Windows port of Isle in [`windows/`](windows/README.md): the same
+> island for Spotify and Claude Code, on the taskbar or at the top of the screen.
+> **[Download it](https://github.com/axavn/isle/releases)** · [read more](windows/README.md).
+> Everything below is Matthew Hamilton's macOS Isle, unchanged.
+
 ![Isle in action](assets/isle-demo.gif)
 
 Isle turns the dead space around the camera housing into a live, interactive
