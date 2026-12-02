@@ -23,7 +23,7 @@ Compared with Isle for macOS v1.3.2. Grouped by what you would notice first.
 - Hover-grow of controls (his 1.3.2): Claude buttons, Home tiles, music keys, home mark.
 - Home mark restyled like his NotchCrumb.
 - Faces are a list in his order (Home, Music, Claude, Pomodoro, Shelf); Home lays out one tile per face.
-- Pomodoro face, Home glance and pill seat (opt-in from the tray). Not live-verified.
+- Pomodoro face, Home glance and pill seat (opt-in from Settings › Pomodoro). Not live-verified.
 - Shelf (references only, 10 max, `~/.isle/shelf.json`) and the file-drop face: Keep on shelf, Start Claude
   here. Not live-verified.
 - Toasts on the pill (4 s, queue of 2, shortcut slot) and sounds (his four files; Claude alert / done off,
@@ -31,15 +31,22 @@ Compared with Isle for macOS v1.3.2. Grouped by what you would notice first.
 - Plan approval (allow + `updatedInput`), "Always…" with `updatedPermissions`, deny with a typed reason,
   his approval card and "Plan ready" card. Not live-verified.
 - Claude shortcuts: Ctrl+' approve, Ctrl+Shift+' deny (Windows keeps Ctrl+Esc), Alt+1–4 options.
-- 93 tests passing.
+- Friendly activity line ("Editing App.cs", "Running dotnet") and the live usage-limit countdown.
+- Settings window (General, Appearance, Claude Code, Music, Pomodoro) with his live preview; the tray is
+  Show/Hide, Settings…, Quit.
+- Glass and Prism backgrounds (no refraction; Prism's cap approximated), the floating rim and shadow.
+- Pomodoro ring, Music art and Claude marker no longer clipped (114 pt hero in the 104 pt box).
+- 139 tests passing.
 
 ## Next
 
 Biggest first.
 
 - **Live checks** of session 3 and what else is untested (see `HANDOFF.md`).
-- **Settings window.** The store (`IsleSettings`, `~/.isle/settings.json`) exists; the tray's Pomodoro and
-  Sounds items stand in for the window. Pomodoro lengths and sound choices have no UI yet.
+- **Glass legibility lifts** (his `secondaryLift` 0.42 and text shades on glass).
+- **Claude face layout** of his 1.3.2 (`ClaudePanelLayout`: 468 pt column, wings in the band).
+- **Settings pages still to come:** Shortcuts, Calendar, Updates; Claude's keep-awake, "In the notch" switches,
+  guarded commands, accent swatches; Music's waveform source and control switches.
 - **Agenda face** (calendar and reminders; would need Windows' calendar APIs or Outlook/Google).
 - **Toast sources:** power, Bluetooth device battery, session done, auto-mode blocked.
 - **Track-change crossfade** (his 1.3.1).
@@ -55,9 +62,9 @@ Music
 Claude
 - Guarded commands (`guard` verb on PreToolUse), auto-mode block line (`PermissionDenied`).
 - Keep awake while a turn is working.
-- Edit / diff preview on approvals. Friendly activity line ("Editing App.swift").
+- Edit / diff preview on approvals.
 - Step trail under the working line. "Left running" leftovers after done.
-- Background sessions (`claude agents --json`). Live usage-limit countdown.
+- Background sessions (`claude agents --json`).
 - Shortcut hints on the approval buttons.
 - Accent colour for Claude-only mode. Click-out releases the text field.
 - Mode picker: Music / Claude / Both.
@@ -67,13 +74,13 @@ Island
 - Per-display position. Island on every display.
 - Remember last face.
 - Power and Bluetooth battery toasts.
-- Glass, Prism and Bleed styles. Marker Editor.
+- Prism's spectrum ribbon (off in his 1.3.2 too). Marker Editor.
 
 App
 - Launch at login. First-run onboarding.
 - Auto-update with signed manifest. An installer (MSIX, zip or winget).
 - Hook helper version stamp and refresh on launch.
-- Full tray menu (Settings, Check for Updates).
+- Check for Updates.
 
 ## Not applicable on Windows
 
@@ -83,6 +90,8 @@ App
 - Notch size metrics. The top-of-screen island uses a fixed 140 pt gap.
 - macOS permission prompts in onboarding.
 - Lyrics. Removed from macOS too.
+- The notch glow, Prism's notch shade and Bleed: his draws them only on a display with a camera notch.
+- Prism's refraction and rim of light (Apple's Liquid Glass).
 
 ## Windows-only
 

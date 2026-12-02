@@ -47,7 +47,7 @@ Code. See `docs/PROTOCOL.md`.
 | `src/IsleWin/Views/` | `MusicView`, `HomeView` + `Crumb`, `Equalizer` (his 6-bar), `Marquee`, `PomodoroService/View/Ring/Pill`, `ShelfView`, `DropFaceView`. `src/IsleWin/Shelf/`: shell thumbnails, Start Claude. |
 | `src/IsleWin/Media/` | `MediaService` (SMTC), `WaveformService` (WASAPI), `ProcessLoopback.cs` (audio of one process only), `SpotifyWeb.cs` (Web API: PKCE sign-in, token in the Windows credential vault, polling, controls), `CoverColors` (his OKLab palette), `Sounds.cs` (his four sounds, NAudio). |
 | `src/IsleWin.Claude/` | `ClaudeViewModel`, `ClaudeView.xaml` (his Claude face), `DotMatrix` (his 5x5 marker), `TerminalBridge` (console attach / inject / spinner word / desktop window), `IsleStyle` (fonts, icons). |
-| `src/IsleWin.Core/SpotifyApi.cs` | Web API parsing, PKCE and token helpers (tested). `src/IsleWin/SpotifyConnectWindow.cs` is the tray's Connect Spotify window. |
+| `src/IsleWin.Core/SpotifyApi.cs` | Web API parsing, PKCE and token helpers (tested). `src/IsleWin/SpotifyConnectPanel.cs` is the sign-in on Settings › Music. |
 | `src/IsleWin.Claude/HoverGrow.cs` | The `HoverGrow` attached property: controls grow on hover (his 1.3.2). |
 | `src/IsleWin.Core/` | `Api.cs` (records, `IIslandHost`). `Impl.cs` (status store, registry, requests, hook installer, transcript reader, `HookHandler`). `ClaudeText.cs` (done line, usage limit, subagent line). `ClaudeApproval.cs` (approval card, plan outline, Always review). `Settings.cs` (`IsleSettings`). `Pomodoro.cs` (timer state machine). `Shelf.cs` (`ShelfStore`). |
 | `docs/PROTOCOL.md` | Hook / request protocol and how replies and Jump work. |

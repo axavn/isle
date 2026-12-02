@@ -1,6 +1,6 @@
 # Where we left off
 
-_Last updated: 2026-11-25 (session 3: Pomodoro, Shelf, toasts, sounds, Claude approval extras)_
+_Last updated: 2026-12-02 (session 4: activity line, limit countdown, Settings window, Glass/Prism, hero clipping fix)_
 
 This file replaces `SESSION.md` as the session handoff. Read it at the start of every session.
 
@@ -23,7 +23,7 @@ Docs: `README.md`, `PROJECT_BRIEF.md`, `ROADMAP.md`, `docs/PROTOCOL.md`.
 ```sh
 taskkill //IM IsleWin.exe //F            # the running app locks the DLLs
 dotnet build IsleWindows.sln -v q -nologo
-dotnet test tests/IsleWin.Tests          # 41 tests, all passing
+dotnet test tests/IsleWin.Tests          # 139 tests, all passing
 (cd src/IsleWin/bin/Debug/net10.0-windows10.0.19041.0 && ./IsleWin.exe >/dev/null 2>&1 &)
 ```
 
@@ -33,7 +33,8 @@ dotnet test tests/IsleWin.Tests          # 41 tests, all passing
   - `~/.isle/sessions/`, `~/.isle/requests/`
   - `~/.isle/island.json` (placement: top / floating / taskbar)
   - Logs: `~/.isle/islewin.log`, `~/.isle/isle-cli.log`
-- Tray icon menu: **Place on taskbar** / **Place at top of screen**, install/remove hooks, quit.
+- Tray icon menu: **Show/Hide island**, **Settings…** (also a double-click on the icon), **Quit**. Placement,
+  hooks, Pomodoro, sounds and the Spotify sign-in are in Settings. `IsleWin.exe --settings` opens it at launch.
 
 ## Pushing to the fork
 
@@ -45,8 +46,8 @@ The local folder is **not** a git repo. The fork's `main` now tracks Matthew's u
    `.vs/` folder. Don't touch his root files.
 3. Commit (end the message with the Co-Authored-By line) and `git push`.
 
-Only push when the user asks. Session 2 is pushed (`windows-port` at adb6d32; `main` at 7c9c8cf = his 1.3.2).
-The Spotify Web API work and all of session 3 are local only until the next push.
+Only push when the user asks. Everything through session 3 is pushed (`windows-port` at 6c923ac, which
+also carries the Spotify Web API work; `main` at 7c9c8cf = his 1.3.2). Session 4 is **local only, not pushed**.
 
 ## Code map
 
@@ -60,6 +61,11 @@ See `PROJECT_BRIEF.md`, section 4. New in session 2: `src/IsleWin/Media/ProcessL
 - Views: `PomodoroService/View/Ring/Pill.cs`, `ShelfView.cs`, `DropFaceView.cs`; `Shelf/ShellThumbnails.cs`,
   `Shelf/StartClaude.cs`; `Media/Sounds.cs` plus `Sounds/*.m4a` (his four files, copied to the output).
 - Claude: `FitText.cs`; the approval card, "Always…", deny-with-reason and plan card in `ClaudeView.xaml`.
+
+New in session 4: `src/IsleWin.Core/ClaudeActivity.cs` (tool call → friendly line), `tests/IsleWin.Tests/ActivityTests.cs`;
+`src/IsleWin/SettingsWindow.xaml(.cs)`; `src/IsleWin/IslandLook.cs` (Prism's fill, the floating edge, `GlassBackdrop`);
+`src/IsleWin.Core/IslandGlass.cs` (the blend numbers); `tests/IsleWin.Tests/LookTests.cs`.
+`SpotifyConnectWindow.cs` became `SpotifyConnectPanel.cs` (shown on Settings › Music).
 
 ## Done
 
@@ -96,7 +102,7 @@ Session 2 (2026-11-25, pushed):
   and readers share the file.
 - **Music:** the equalizer taps only the player's process via Windows process loopback (Spotify by default;
   re-aimed at the SMTC source; rebuilt on relaunch or a 5 s stall), not all system audio.
-- **Spotify on other devices** (after the push; local only): the Web API, opt-in from the tray's
+- **Spotify on other devices** (after the push; local only): the Web API, opt-in from Settings › Music, formerly the tray's
   **Connect Spotify…** (each user's own Client ID; Spotify caps dev-mode apps at owner + 5 and needs Premium to
   own one). Used only when this PC's Spotify isn't playing (polling is suspended while it is): every 2 s while
   playing elsewhere (1 s while open), 10 s otherwise. Shows "Playing on <device>" above the title at the
@@ -106,15 +112,15 @@ Session 2 (2026-11-25, pushed):
 - **Tests:** 55 passing (8 in `QuestionTests.cs`, 14 in `SpotifyApiTests.cs`).
 - **Docs:** README, PROJECT_BRIEF, ROADMAP, this file, and an update to `docs/PROTOCOL.md`.
 
-Session 3 (2026-11-25, local only; built by three agents in isolated copies, merged and wired by hand):
+Session 3 (2026-11-25, pushed as 6c923ac; built by three agents in isolated copies, merged and wired by hand):
 - **Faces are a list** in his `availableTabs` order: Home, Music, Claude, Pomodoro (when on), Shelf (while
   it holds something). Swipe, Alt+arrows, side buttons and the Home row all walk it; a face that goes while
   open falls back to Home.
 - **Pomodoro** (his `PomodoroTimer`): 25/5/15, long break after 4, a break starts itself after a focus, the
   next focus waits paused. Face with a 114 pt ring, Home tile glance ("Focus · 2 of 4"), and a seat on the
   pill from first start until reset (22 pt ring + clock alone; 16 pt ring + clock after Claude or opposite
-  music; the clock slot is sized from a fixed template so it never jitters). Opt-in from the tray's
-  **Pomodoro** item, as his is off by default. Not persisted (his isn't either).
+  music; the clock slot is sized from a fixed template so it never jitters). Opt-in from
+  Settings › Pomodoro, as his is off by default. Not persisted (his isn't either).
 - **Shelf:** references only (the file is never copied or moved), 10 at most, oldest first, de-duplicated,
   saved to `~/.isle/shelf.json`, pruned when the panel opens, and a FileSystemWatcher drops moved or deleted
   files. 1 row of 5 (56 pt thumbnails, panel 186) or 2 rows (44 pt, panel 226). Shell thumbnails via
@@ -127,7 +133,7 @@ Session 3 (2026-11-25, local only; built by three agents in isolated copies, mer
   by a live Claude alert, 0.25 s cross-fade. Kind `shortcut` has its own 2.5 s slot shown even over an alert.
   Only shortcut decisions produce toasts so far (no battery / calendar sources on Windows yet).
 - **Sounds:** his four `.m4a` files via NAudio (restart, never layer). Claude alert and Claude done (off by
-  default), Pomodoro interval end (on). Tray **Sounds** submenu; switching one on plays it.
+  default), Pomodoro interval end (on). Settings (was a tray submenu); switching one on plays it.
 - **Claude approval extras:** plan approval answers `allow` + `updatedInput` (it used to fail); his deny
   wording plus " and said: <words>"; his 2-line mono card; **Always…** with a Confirm/Back review that sends
   the suggestions verbatim as `updatedPermissions`; deny with a typed reason (bubble pill → field); "Plan
@@ -138,8 +144,61 @@ Session 3 (2026-11-25, local only; built by three agents in isolated copies, mer
   while the Claude face isn't in view only reveals it (Deny always denies); the review needs 0.5 s in view.
 - **Tests:** 93 passing (12 Pomodoro, 8 Shelf, 18 approval). The test project now targets Windows + WPF.
 
+Session 4 (2026-12-02, local only):
+- **Friendly activity line** (his `ClaudeActivity`): the working face's line under the headline, and the Home
+  tile's second line while one session works, read "Editing App.cs", "Running dotnet", "Searching “Foo”",
+  "Browsing example.com", "Delegating a task", "Using search files" (MCP). It used to be "Bash · <whole command>".
+  The target is narrowed in the app, so the hook is unchanged: a path's file name, a URL's host, a command's
+  program (past `cd`, `export`, `for … in`, `NAME=x`, PowerShell `$x = …`, `sudo`/`env`/…; backtick escapes for
+  the PowerShell tool, backslash for Bash; `.exe` dropped). A target the hook cut at 120 characters
+  (`ClaudeActivity.TargetCap`, now shared with `HookHandler`) never shows a part name: "Editing a file".
+- **Usage-limit countdown** (his `ClaudeLimit`): the exact reset comes from the limit's transcript record
+  (`quotaLimits.resetsAt`, else `apiErrorParams.rate_limit_info.resetsAt`, epoch seconds; every real limit in
+  this PC's transcripts has it). The face's "3s ago" becomes "in 2h 14m" (to the minute, rounded up, ticks with
+  the 5 s refresh); the pill reads "Limit · 9:30pm"; the detail line tells the reset in this PC's clock, as
+  "Reset at …" once passed; the Home tile reads "5-hour limit" / "Resets in 2h 14m". With no exact reset it
+  falls back to Claude's words as before, with no countdown.
+- **Hero clipping fix:** the Pomodoro ring (and the Music art and the Claude marker) is 114 pt in a 104 pt content
+  box (146 − band 32 − gap 2 − bottom 8), overflowing it by 5 above and below as his SwiftUI frame does. WPF
+  clipped it to the box, cutting off the ring's top and bottom. `IsleStyle.HeroOverflow` (0,−5,0,−5) makes it take
+  only the box in layout. The plain Claude face is now 146 tall like his, not 156. Checked live on the taskbar panel.
+- **Settings window** (his `SettingsView`): 720 × 500, a 185 sidebar, his page order for what the port has:
+  General, Appearance, then under Features Claude Code, Music, Pomodoro. WPF's Windows 11 theme
+  (`ThemeMode.System`, follows light/dark). His row titles, captions, ranges and messages word for word.
+  - General: Position (Top of screen / Taskbar; floating shows neither). His General (Isle shows, Show on,
+    haptics, battery) has nothing behind it on Windows yet.
+  - Appearance: Background Black / Glass / Prism with his subtitles; "Glow from the notch" only for Glass, with
+    his no-notch caption (stored, never drawn). With Windows' Transparency effects off it says the island stays black.
+  - Claude Code: the hook row (Install / Remove, his messages), Sounds (Alerts, Turn finished). Not ported:
+    keep awake, the "In the notch" switches, guarded commands, the accent swatches.
+  - Music: the Spotify sign-in (his page's waveform source and scrubber/shuffle switches aren't settings here).
+  - Pomodoro: the switch; Intervals (Focus 1–90, Short 1–30, Long 1–60, sessions 1–8, the sound) and his footer.
+  - Live preview (his `SettingsPreview`): a background change opens the island where it is, a Pomodoro change
+    opens it on the Pomodoro face, held until the pointer has visited and left, or Settings closes or loses
+    focus. Never over a drop or typing; a Claude request keeps its face. Checked live (taskbar panel).
+- **Looks** (his `PanelBackground`; `panelBackground` / `panelNotchGlow` in settings.json; "smoked"/"fade" read
+  as Glass):
+  - Glass: a click-through acrylic window under the island (`GlassBackdrop`, shaped with `SetWindowRgn` each
+    time the outline changes), under his 25% tint; black covers it while closed and gives way between 0.1 and 0.6
+    of the open (smoothstep). Off the notch: glass closed too, his 0.12 hairline.
+  - Prism: his shape (12 lip each side and below, top flare 6, bottom radius 32; 32 all round floating) and his
+    shade (edge tint 0.12 to the horizon, lip tint 0.08 below, scrim 0.10 inset 17 with a 6 feather). No ribbon
+    (off in his 1.3.2). His cap darkens only what's lighter than grey 0.34; Windows can't, so it's an even
+    black that takes white to his 0.459. No refraction (Liquid Glass) and no blur (his has none either).
+  - Black floating: his 0.2 hairline and soft shadow (0.42, 12, drop 5).
+  - Not drawn on Windows: the notch glow, Prism's notch shade, Bleed (all need a camera notch in his code).
+  - Taskbar mode: the pop-up wears the background; the pill stays black.
+- **Tests:** 139 passing (29 in `ActivityTests.cs`, 17 in `LookTests.cs`).
+
 ## Open / next
 
+- Not verified live (session 4): the countdown on a real limit (needs one to happen); the activity line was
+  checked against a live hook record only; Glass and Prism on screen (top, floating and taskbar), the backdrop
+  following the outline while it springs, and the floating rim/shadow. The Settings window and the Pomodoro
+  preview were checked on the taskbar.
+- Known gaps from session 4: his glass legibility lifts (secondary text lifted 0.42 on glass, text shades) are
+  not ported, so captions on Glass/Prism over a bright window may read faint. His v1.3.2 Claude face uses
+  `ClaudePanelLayout` (a 468 pt column, wings in the band); the port's still has the 114 pt marker layout.
 - Not verified live (session 3: only "starts with no errors" was checked):
   - Pomodoro face, ring and pill layouts, the interval-end sound.
   - Shelf face, thumbnails, drag out; the drop face and both targets; WPF drag-leave handling (a leave
@@ -159,15 +218,13 @@ Session 3 (2026-11-25, local only; built by three agents in isolated copies, mer
     fitting is not ported.
   - From session 1: a real touchpad swipe (tune `SwipeGain`), hover-open on a floating pill, taskbar
     auto-hide, left-aligned icons, top taskbar, reply injection, the done / subagent / limit lines.
-- **Next, in order:** live-verify session 3; a Settings window (the tray items stand in for it; the store,
-  `IsleSettings`, exists now: Pomodoro lengths and sound choices are in `~/.isle/settings.json` but have
-  no UI); Agenda face; toast sources (battery, Bluetooth devices, session done); shortcut hints on the
+- **Next, in order:** live-verify sessions 3 and 4; the glass legibility lifts; Agenda face; toast sources (battery, Bluetooth devices, session done); shortcut hints on the
   buttons; track-change crossfade. Full gap list in `ROADMAP.md`.
 - Known small deviations: Fluent glyphs for his SF Symbols; no 0.2 s crossfades on Pomodoro text or the
   shelf fan; shelf thumbnails don't refresh when a file's contents change; the approval card's stroke is
   fixed amber; no guarded-command chip.
 - Possible: a longer hold time (0.35 s to 0.6 s) if accidental pick-ups happen.
-- Ideas offered, not started: step trail; iPad audio (show the equalizer whenever audio plays without SMTC
+- Ideas offered, not started: step trail (`ClaudeActivity` has no past-tense phrase yet; his `pastPhrase` is the model); iPad audio (show the equalizer whenever audio plays without SMTC
   track info, or a mic-input mode).
 
 ## User preferences
