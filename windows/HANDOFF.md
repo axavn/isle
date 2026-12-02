@@ -52,6 +52,8 @@ place, not deleted; nothing reads it).
   GitHub CLI (`C:\Program Files\GitHub CLI\gh.exe`, installed 2026-12-02):
   `gh release create windows-vx.y.z out/IsleForWindows-x.y.z-win-x64.zip --target windows-port --prerelease`.
   Tags are `windows-v…` so they never collide with Matthew's `v…`.
+- Released: **windows-v0.1.0** (pre-release, 2026-12-02, from da9baa1):
+  https://github.com/axavn/isle/releases/tag/windows-v0.1.0
 
 Only push when the user asks. Everything through session 4 is pushed: `windows-port` at 98915cb (session 4 as
 four commits: activity line + countdown, hero clipping, Settings + looks, docs; each builds alone); `main` at
