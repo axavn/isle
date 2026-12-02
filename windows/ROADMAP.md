@@ -36,7 +36,7 @@ Compared with Isle for macOS v1.3.2. Grouped by what you would notice first.
   Show/Hide, Settings…, Quit.
 - Glass and Prism backgrounds (no refraction; Prism's cap approximated), the floating rim and shadow.
 - Pomodoro ring, Music art and Claude marker no longer clipped (114 pt hero in the 104 pt box).
-- 139 tests passing.
+- 144 tests passing.
 
 ## Next
 

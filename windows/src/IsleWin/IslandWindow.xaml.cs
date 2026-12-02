@@ -152,6 +152,7 @@ public partial class IslandWindow : Window, IIslandHost
     PanelBackground _bg = PanelBackground.Black;
     bool _transparency = true;
     GlassBackdrop? _backdrop;
+    bool _noBackdrop;
     /// What's drawn: with Windows' transparency effects off the island stays black, as his does under Reduce Transparency.
     PanelBackground Look => _transparency ? _bg : PanelBackground.Black;
     /// Prism's own shape: the open panel a lip wider each side and taller (not the taskbar's pop-up, which is Windows' own).
@@ -186,7 +187,7 @@ public partial class IslandWindow : Window, IIslandHost
         bool glass = look != PanelBackground.Black && IslandGlass.ShowsGlass(progress, lift);
         Fill.Fill = !glass ? Brushes.Black : look == PanelBackground.Prism
             ? IslandLook.PrismFill(r.Width, r.Height, cover)
-            : Alpha(IslandGlass.Over(cover, IslandGlass.GlassTint));
+            : IslandLook.GlassFill(IslandGlass.Over(cover, IslandGlass.GlassTint));
 
         double rim = !_floating ? 0 : look switch { PanelBackground.Black => IslandLook.RimOpacity, PanelBackground.Glass => IslandLook.GlassRimOpacity, _ => 0 };
         Edge.Visibility = rim > 0 ? Visibility.Visible : Visibility.Collapsed;
@@ -211,7 +212,12 @@ public partial class IslandWindow : Window, IIslandHost
     void Backdrop(Geometry? geo, double x, double y, string key)
     {
         if (geo == null && _backdrop == null) return;
-        _backdrop ??= new GlassBackdrop(this);
+        if (_backdrop == null)
+        {
+            if (_noBackdrop) return; // no host backdrop on this Windows: Glass is its shade alone
+            _backdrop = GlassBackdrop.TryCreate(this);
+            if (_backdrop == null) { _noBackdrop = true; return; }
+        }
         bool shown = IsVisible && !(_taskbar && _tbHidden);
         Geometry? at = null;
         if (geo != null && shown) { at = geo.Clone(); at.Transform = new TranslateTransform(x, y); }
@@ -533,5 +539,5 @@ public partial class IslandWindow : Window, IIslandHost
     /// Where the island sits, for Settings: "top", "floating" or "taskbar".
     public string Placement => _taskbar ? "taskbar" : _floating ? "floating" : "top";
 
-    protected override void OnClosing(CancelEventArgs e) { CompositionTarget.Rendering -= OnFrame; _tick.Stop(); _wave.Stop(); _backdrop?.Close(); base.OnClosing(e); }
+    protected override void OnClosing(CancelEventArgs e) { CompositionTarget.Rendering -= OnFrame; _tick.Stop(); _wave.Stop(); _backdrop?.Dispose(); base.OnClosing(e); }
 }

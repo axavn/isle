@@ -289,7 +289,7 @@ public partial class IslandWindow
         var look = Look; double cover = IslandGlass.BlackCover(pop, 0);
         bool glass = showPanel && look != PanelBackground.Black && IslandGlass.ShowsGlass(pop, 0);
         PanelFill.Fill = !glass ? Brushes.Black : look == PanelBackground.Prism
-            ? IslandLook.PrismFill(_panelRect.Width, _panelRect.Height, cover, _panelRect.Left, _panelRect.Top) : Alpha(IslandGlass.Over(cover, IslandGlass.GlassTint));
+            ? IslandLook.PrismFill(_panelRect.Width, _panelRect.Height, cover, _panelRect.Left, _panelRect.Top) : IslandLook.GlassFill(IslandGlass.Over(cover, IslandGlass.GlassTint));
         Edge.Visibility = Visibility.Collapsed;
         if (Fill.Effect != null) Fill.Effect = null;
         Fill.Fill = Brushes.Black;

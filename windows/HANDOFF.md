@@ -23,7 +23,7 @@ Docs: `README.md`, `PROJECT_BRIEF.md`, `ROADMAP.md`, `docs/PROTOCOL.md`.
 ```sh
 taskkill //IM IsleWin.exe //F            # the running app locks the DLLs
 dotnet build IsleWindows.sln -v q -nologo
-dotnet test tests/IsleWin.Tests          # 139 tests, all passing
+dotnet test tests/IsleWin.Tests          # 144 tests, all passing
 (cd src/IsleWin/bin/Debug/net10.0-windows10.0.19041.0 && ./IsleWin.exe >/dev/null 2>&1 &)
 ```
 
@@ -189,9 +189,16 @@ Session 4 (2026-12-02, pushed as 94dece3..98915cb):
     focus. Never over a drop or typing; a Claude request keeps its face. Checked live (taskbar panel).
 - **Looks** (his `PanelBackground`; `panelBackground` / `panelNotchGlow` in settings.json; "smoked"/"fade" read
   as Glass):
-  - Glass: a click-through acrylic window under the island (`GlassBackdrop`, shaped with `SetWindowRgn` each
-    time the outline changes), under his 25% tint; black covers it while closed and gives way between 0.1 and 0.6
-    of the open (smoothstep). Off the notch: glass closed too, his 0.12 hairline.
+  - Glass: Windows 11's blur of what's behind a window (the host backdrop, Windows.UI.Composition) in a
+    click-through window just under the island (`GlassBackdrop.cs`). The island draws the material's shade
+    (`IslandLook.GlassFill`: grey #1C1C1E at 55%) and his 25% tint over it; black covers it while closed and gives
+    way between 0.1 and 0.6 of the open (smoothstep). Off the notch: glass closed too, his 0.12 hairline.
+    The first try (acrylic via SetWindowCompositionAttribute, trimmed with SetWindowRgn) drew a dark box the size
+    of the whole island window: Windows ignores a window region for that blur, and for the host backdrop too. So
+    the blur is cut to the outline with bands (`GlassBands`, tested): one per pixel row where the edge curves, one
+    per straight stretch, each a full-window visual with an inset clip. Before Windows 11 there's no host
+    backdrop: Glass is then its shade alone, no blur (logged once). Checked live on the taskbar; not yet docked at
+    the top or floating.
   - Prism: his shape (12 lip each side and below, top flare 6, bottom radius 32; 32 all round floating) and his
     shade (edge tint 0.12 to the horizon, lip tint 0.08 below, scrim 0.10 inset 17 with a 6 feather). No ribbon
     (off in his 1.3.2). His cap darkens only what's lighter than grey 0.34; Windows can't, so it's an even
@@ -199,7 +206,7 @@ Session 4 (2026-12-02, pushed as 94dece3..98915cb):
   - Black floating: his 0.2 hairline and soft shadow (0.42, 12, drop 5).
   - Not drawn on Windows: the notch glow, Prism's notch shade, Bleed (all need a camera notch in his code).
   - Taskbar mode: the pop-up wears the background; the pill stays black.
-- **Tests:** 139 passing (29 in `ActivityTests.cs`, 17 in `LookTests.cs`).
+- **Tests:** 144 passing (29 in `ActivityTests.cs`, 17 in `LookTests.cs`, 5 in `GlassBandsTests.cs`).
 
 ## Open / next
 
