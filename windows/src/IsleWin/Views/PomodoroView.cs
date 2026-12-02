@@ -33,7 +33,9 @@ public sealed class PomodoroView : Grid
     public PomodoroView(PomodoroService service)
     {
         _s = service;
-        var hero = new Grid { Width = 114, Height = 114, VerticalAlignment = VerticalAlignment.Center, RenderTransform = new TranslateTransform(0, -11) };
+        // 114 drawn in the 104 pt content box, overflowing 5 above and below like his SwiftUI frame does: the
+        // negative margins keep WPF from clipping it to the box (which cut the ring's top and bottom off)
+        var hero = new Grid { Width = 114, Height = 114, Margin = IsleStyle.HeroOverflow, VerticalAlignment = VerticalAlignment.Center, RenderTransform = new TranslateTransform(0, -11) };
         hero.Children.Add(_ring); hero.Children.Add(_clock);
 
         _resetIcon = IsleStyle.Icon(Counterclockwise, 14, Brushes.White, stroke: true, strokeWidth: 2);

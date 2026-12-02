@@ -52,6 +52,7 @@ public sealed class MusicView : Grid
         {
             Width = 114, Height = 114, CornerRadius = new CornerRadius(14), Background = new SolidColorBrush(Color.FromRgb(0x2A, 0x2A, 0x2A)),
             Child = _art, VerticalAlignment = VerticalAlignment.Center, RenderTransform = new TranslateTransform(0, -11),
+            Margin = IsleStyle.HeroOverflow, // 114 in the 104 pt box, unclipped, as in Isle
         };
         _artBox.Clip = new RectangleGeometry(new Rect(0, 0, 114, 114), 14, 14);
 

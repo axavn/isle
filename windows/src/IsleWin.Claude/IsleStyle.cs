@@ -20,6 +20,11 @@ public static class IsleStyle
     // IsleType.Tone (white at these opacities)
     public const double Secondary = 0.7, MetaTone = 0.5, Faint = 0.35;
 
+    /// A face's 114 pt hero (art, ring, marker) sits in the 104 pt content box (146 − band 32 − gap 2 − bottom 8)
+    /// and overflows it by 5 above and below, as Isle's SwiftUI frame does. These margins make it take only the
+    /// box in layout, so WPF neither clips it to the box nor measures the face taller than the standard 146.
+    public static readonly Thickness HeroOverflow = new(0, -5, 0, -5);
+
     public static Brush White(double opacity) { var b = new SolidColorBrush(Color.FromArgb((byte)Math.Round(opacity * 255), 255, 255, 255)); b.Freeze(); return b; }
 
     // SF Symbol look-alikes, drawn in a 24×24 box

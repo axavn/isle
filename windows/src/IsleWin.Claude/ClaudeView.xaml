@@ -56,8 +56,9 @@
     <Grid>
         <Grid.ColumnDefinitions><ColumnDefinition Width="114"/><ColumnDefinition Width="20"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
 
-        <!-- the wing: reaches up into the band like the album art does -->
-        <local:DotMatrix Width="114" Height="114" VerticalAlignment="Center"
+        <!-- the wing: reaches up into the band like the album art does. 114 in the 104 pt content box, overflowing
+             5 above and below as in Isle (IsleStyle.HeroOverflow): not clipped, and the plain face stays his 146 -->
+        <local:DotMatrix Width="114" Height="114" Margin="0,-5,0,-5" VerticalAlignment="Center"
                          State="{Binding MarkerState}" Primary="{Binding PalettePrimary}" Secondary="{Binding PaletteSecondary}" Accent="{Binding PaletteAccent}">
             <local:DotMatrix.RenderTransform><TranslateTransform Y="-11"/></local:DotMatrix.RenderTransform>
         </local:DotMatrix>
