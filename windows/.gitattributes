@@ -1,0 +1,2 @@
+# Store text as LF whatever the editor writes; check out as this machine likes.
+* text=auto
