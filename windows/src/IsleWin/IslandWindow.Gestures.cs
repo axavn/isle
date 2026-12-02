@@ -314,7 +314,10 @@ public partial class IslandWindow
         _top.Target = top; _bottom.Target = bot;
     }
 
-    (double Top, double Bottom) OpenCornersNow => _floating ? (22, 22) : IslandMotion.OpenCorners;
+    /// Prism's own corners: on the notch its top flare is 6 and its bottom 32; off it, a card 32 all round.
+    (double Top, double Bottom) OpenCornersNow => PrismShape
+        ? (_floating ? (IslandLook.PrismCrownRadius, IslandLook.PrismCrownRadius) : (IslandLook.PrismNotchFlare, IslandLook.PrismBottomRadius))
+        : _floating ? (22, 22) : IslandMotion.OpenCorners;
     (double Top, double Bottom) CollapsedCornersNow => _floating ? (CollapsedH / 2, CollapsedH / 2) : IslandMotion.CollapsedCorners;
 
     /// Puts the collapsed pill's centre at `c`; anchored at the bottom it opens upward.

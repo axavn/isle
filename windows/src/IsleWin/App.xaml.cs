@@ -35,6 +35,7 @@ public partial class App : Application
         _window = new IslandWindow();
         _window.Show();
         MakeTray();
+        if (e.Args.Contains("--settings")) ShowSettings();
     }
 
     void MakeTray()
@@ -48,46 +49,24 @@ public partial class App : Application
         }
         var menu = new System.Windows.Forms.ContextMenuStrip();
         menu.Items.Add("Show/Hide island", null, (_, _) => { if (_window!.IsVisible) _window.Hide(); else _window.Show(); });
-        menu.Items.Add("Place on taskbar", null, (_, _) => _window!.PlaceOnTaskbar());
-        menu.Items.Add("Place at top of screen", null, (_, _) => _window!.PlaceAtTop());
-        menu.Items.Add("Install Claude hooks", null, (_, _) => Hooks(true));
-        menu.Items.Add("Remove Claude hooks", null, (_, _) => Hooks(false));
-        // Isle's Settings, until the port has a Settings window: Pomodoro is opt-in; each sound is a switch, and
-        // switching one on plays it, as his sound rows audition by ear
-        var settings = IsleSettings.Current;
-        var pomodoro = new System.Windows.Forms.ToolStripMenuItem("Pomodoro") { CheckOnClick = true, Checked = settings.Pomodoro.Enabled };
-        pomodoro.CheckedChanged += (_, _) => { settings.Pomodoro.Enabled = pomodoro.Checked; settings.Save(); };
-        menu.Items.Add(pomodoro);
-        var sounds = new System.Windows.Forms.ToolStripMenuItem("Sounds");
-        void Sound(string title, Func<bool> get, Action<bool> set, Func<string> name)
-        {
-            var item = new System.Windows.Forms.ToolStripMenuItem(title) { CheckOnClick = true, Checked = get() };
-            item.CheckedChanged += (_, _) => { set(item.Checked); settings.Save(); if (item.Checked) Media.Sounds.Play(name()); };
-            sounds.DropDownItems.Add(item);
-        }
-        Sound("Claude alert", () => settings.Sounds.ClaudeAlertEnabled, v => settings.Sounds.ClaudeAlertEnabled = v, () => settings.Sounds.ClaudeAlert);
-        Sound("Claude done", () => settings.Sounds.ClaudeDoneEnabled, v => settings.Sounds.ClaudeDoneEnabled = v, () => settings.Sounds.ClaudeDone);
-        Sound("When a Pomodoro interval ends", () => settings.Pomodoro.SoundEnabled, v => settings.Pomodoro.SoundEnabled = v, () => settings.Pomodoro.Sound);
-        menu.Items.Add(sounds);
-        menu.Items.Add("Connect Spotify…", null, (_, _) => { if (_spotify is { IsVisible: true }) _spotify.Activate(); else (_spotify = new SpotifyConnectWindow(_window!.Media.Web)).Show(); });
+        // his menu bar item's Settings…; what the tray held before (placement, hooks, Pomodoro, sounds, Spotify) is there now
+        menu.Items.Add("Settings…", null, (_, _) => ShowSettings());
         menu.Items.Add("Quit", null, (_, _) => Shutdown());
         _tray = new System.Windows.Forms.NotifyIcon { Icon = System.Drawing.Icon.FromHandle(bmp.GetHicon()), Text = "Isle", ContextMenuStrip = menu, Visible = true };
+        _tray.DoubleClick += (_, _) => ShowSettings();
         // the Web API's problems the user can fix (Premium needed, sign-in expired), as a tray note
         _window!.Media.Web.Problem += m => Dispatcher.BeginInvoke(() => _tray?.ShowBalloonTip(4000, "Isle", m, System.Windows.Forms.ToolTipIcon.Info));
     }
 
-    SpotifyConnectWindow? _spotify;
+    SettingsWindow? _settings;
 
-    void Hooks(bool install)
+    void ShowSettings()
     {
-        string msg;
-        try
-        {
-            if (install) HookInstaller.Install(IslePaths.Default, AppContext.BaseDirectory); else HookInstaller.Uninstall(IslePaths.Default);
-            msg = install ? "Claude hooks installed." : "Claude hooks removed.";
-        }
-        catch (Exception ex) { Log(ex); msg = "Failed: " + ex.Message; }
-        _tray?.ShowBalloonTip(3000, "Isle", msg, System.Windows.Forms.ToolTipIcon.Info);
+        if (_settings is { IsLoaded: true }) { if (_settings.WindowState == WindowState.Minimized) _settings.WindowState = WindowState.Normal; _settings.Activate(); return; }
+        _settings = new SettingsWindow(_window!);
+        _settings.Closed += (_, _) => _settings = null;
+        _settings.Show();
+        _settings.Activate();
     }
 
     protected override void OnExit(ExitEventArgs e)

@@ -7,6 +7,8 @@
   <Canvas x:Name="Stage">
     <Path x:Name="PanelFill" Fill="Black" Stroke="#24FFFFFF" StrokeThickness="1" Visibility="Hidden"/>
     <Path x:Name="Fill" Fill="Black"/>
+    <!-- off the notch, the edge: a hairline just inside the outline (IslandLook.RimOpacity) -->
+    <Path x:Name="Edge" Visibility="Collapsed" IsHitTestVisible="False"/>
     <Canvas x:Name="Body">
       <StackPanel x:Name="CollapsedRow" Orientation="Horizontal" Height="32"/>
       <Grid x:Name="ExpandedRoot" Width="520">

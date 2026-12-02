@@ -1,6 +1,7 @@
 using System.Runtime.InteropServices;
 using System.Text;
 using System.Windows;
+using IsleWin.Core;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Interop;
@@ -265,7 +266,8 @@ public partial class IslandWindow
         var stay = Rect.Union(pill, _panelRect);
         stay.Inflate(StaySide, StayTop);
         bool dragging = down && stay.Contains(_dragFrom);
-        if (!stay.Contains(p) && !_keyboard && !_hold && !dragging) Close_();
+        PreviewVisit(stay.Contains(p));
+        if (!stay.Contains(p) && !_keyboard && !_hold && !_previewHeld && !dragging) Close_();
     }
 
     void DrawTaskbar()
@@ -283,6 +285,15 @@ public partial class IslandWindow
         bool showPanel = pop > 0.005 || _open;
         PanelFill.Visibility = showPanel ? Visibility.Visible : Visibility.Hidden;
         PanelFill.Data = panelGeo; PanelFill.Opacity = Math.Min(1, pop);
+        // the pop-up wears the background (the pill stays black, as on the notch), its black thinning as it pops in
+        var look = Look; double cover = IslandGlass.BlackCover(pop, 0);
+        bool glass = showPanel && look != PanelBackground.Black && IslandGlass.ShowsGlass(pop, 0);
+        PanelFill.Fill = !glass ? Brushes.Black : look == PanelBackground.Prism
+            ? IslandLook.PrismFill(_panelRect.Width, _panelRect.Height, cover, _panelRect.Left, _panelRect.Top) : Alpha(IslandGlass.Over(cover, IslandGlass.GlassTint));
+        Edge.Visibility = Visibility.Collapsed;
+        if (Fill.Effect != null) Fill.Effect = null;
+        Fill.Fill = Brushes.Black;
+        Backdrop(look == PanelBackground.Glass && glass ? panelGeo : null, 0, 0, $"tb,{_panelRect.Left:F1},{_panelRect.Top:F1},{_panelRect.Width:F1},{_panelRect.Height:F1}");
 
         // Nonzero: where the sliding panel overlaps the pill it's still inside (the default, EvenOdd, punched a
         // hole there and cut the top off the album art); a hidden panel isn't part of the clip at all

@@ -9,6 +9,13 @@ namespace IsleWin.Media;
 /// no volume of its own and no rate limit. m4a is decoded by Media Foundation (MediaFoundationReader).
 public static class Sounds
 {
+    /// The four, in his order, with his names for Settings' pickers.
+    public static readonly (string Name, string Title)[] All =
+    {
+        ("alert_simple", "Alert"), ("notification_simple-01", "Simple I"),
+        ("notification_simple-02", "Simple II"), ("hero_decorative-celebration-01", "Fanfare"),
+    };
+
     static readonly object Gate = new();
     static WasapiOut? _out;
     static MediaFoundationReader? _reader;

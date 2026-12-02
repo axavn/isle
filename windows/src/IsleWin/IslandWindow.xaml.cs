@@ -148,13 +148,82 @@ public partial class IslandWindow : Window, IIslandHost
     (bool, string) _pomoPillKey;
     bool PomodoroOnPill => IsleSettings.Current.Pomodoro.Enabled && _pomodoro.IsShownOnPill;
 
-    /// The tray's settings changed: Pomodoro comes or goes (switched off, it's reset, as turning it off does).
+    // ---- the panel's background (his PanelBackground) ----
+    PanelBackground _bg = PanelBackground.Black;
+    bool _transparency = true;
+    GlassBackdrop? _backdrop;
+    /// What's drawn: with Windows' transparency effects off the island stays black, as his does under Reduce Transparency.
+    PanelBackground Look => _transparency ? _bg : PanelBackground.Black;
+    /// Prism's own shape: the open panel a lip wider each side and taller (not the taskbar's pop-up, which is Windows' own).
+    bool PrismShape => Look == PanelBackground.Prism && !_taskbar;
+    double SideLip => PrismShape ? IslandLook.PrismSideLip : 0;
+    double Lip => PrismShape ? IslandLook.PrismLip : 0;
+    double PanelW => OpenW + 2 * SideLip;
+    double PanelH => _openH + Lip;
+
+    /// The settings changed: Pomodoro comes or goes (switched off, it's reset, as turning it off does), and the
+    /// panel's background takes its shape.
     void ApplySettings()
     {
         bool on = IsleSettings.Current.Pomodoro.Enabled;
         if (!on) _pomodoro.Reset();
         SetFaceAvailable(IslandFace.Pomodoro, on);
+        _transparency = IslandLook.TransparencyOn();
+        _bg = IsleSettings.Current.Background;
+        if (_open && !_taskbar) { _w.Target = PanelW; _top.Target = OpenCornersNow.Top; _bottom.Target = OpenCornersNow.Bottom; }
+        Retarget();
         RebuildCollapsed();
+    }
+
+    /// The fill for the background, each frame: Black is black. Glass is the material (a window under this one)
+    /// under black that thins from the pill's to the glass tint over the open; Prism is its shade, with the same
+    /// black cover. Off the notch nothing covers it, and the edge gets a hairline (Black, Glass) and a shadow (Black).
+    void ApplyLook(Geometry geo, Rect r, double progress, string key)
+    {
+        var look = Look;
+        double lift = _floating ? 1 : 0;
+        double cover = IslandGlass.BlackCover(progress, lift);
+        bool glass = look != PanelBackground.Black && IslandGlass.ShowsGlass(progress, lift);
+        Fill.Fill = !glass ? Brushes.Black : look == PanelBackground.Prism
+            ? IslandLook.PrismFill(r.Width, r.Height, cover)
+            : Alpha(IslandGlass.Over(cover, IslandGlass.GlassTint));
+
+        double rim = !_floating ? 0 : look switch { PanelBackground.Black => IslandLook.RimOpacity, PanelBackground.Glass => IslandLook.GlassRimOpacity, _ => 0 };
+        Edge.Visibility = rim > 0 ? Visibility.Visible : Visibility.Collapsed;
+        if (rim > 0)
+        {
+            // centred on the outline and clipped to it: the inner half shows
+            Canvas.SetLeft(Edge, r.Left); Canvas.SetTop(Edge, r.Top);
+            Edge.Data = geo; Edge.Clip = geo; Edge.Stroke = IsleStyle.White(rim); Edge.StrokeThickness = IslandLook.RimWidth;
+        }
+        bool shadow = _floating && look == PanelBackground.Black;
+        if (shadow != Fill.Effect is not null)
+            Fill.Effect = shadow ? new System.Windows.Media.Effects.DropShadowEffect
+            {
+                Color = Colors.Black, Opacity = IslandLook.ShadowOpacity, BlurRadius = IslandLook.ShadowRadius,
+                ShadowDepth = IslandLook.ShadowDrop, Direction = 270,
+            } : null;
+
+        Backdrop(look == PanelBackground.Glass && glass ? geo : null, r.Left, r.Top, key);
+    }
+
+    /// Glass's material under `geo` (at `x`, `y` in this window), or none.
+    void Backdrop(Geometry? geo, double x, double y, string key)
+    {
+        if (geo == null && _backdrop == null) return;
+        _backdrop ??= new GlassBackdrop(this);
+        bool shown = IsVisible && !(_taskbar && _tbHidden);
+        Geometry? at = null;
+        if (geo != null && shown) { at = geo.Clone(); at.Transform = new TranslateTransform(x, y); }
+        _backdrop.Update(this, at, key);
+    }
+
+    static readonly Dictionary<byte, Brush> _alpha = new();
+    static Brush Alpha(double a)
+    {
+        byte b = (byte)Math.Round(Math.Clamp(a, 0, 1) * 255);
+        if (!_alpha.TryGetValue(b, out var brush)) { brush = new SolidColorBrush(Color.FromArgb(b, 0, 0, 0)); brush.Freeze(); _alpha[b] = brush; }
+        return brush;
     }
 
     void OnMedia()
@@ -249,7 +318,8 @@ public partial class IslandWindow : Window, IIslandHost
             f.Measure(new Size(OpenW - 44, double.PositiveInfinity));
             _openH = Math.Clamp(Math.Ceiling(f.DesiredSize.Height) + BandH + 2 + 8, OpenH, MaxH);
         }
-        if (_open) _h.Target = _openH;
+        if (_open && !_taskbar) _h.Target = PanelH;
+        else if (_open) _h.Target = _openH;
     }
 
     // ---------------- open / close ----------------
@@ -263,7 +333,7 @@ public partial class IslandWindow : Window, IIslandHost
         if (Claude.NeedsAttention) ShowPlace(IslandFace.Claude, animate: false);
         Retarget();
         foreach (var s in new[] { _w, _h, _top, _bottom }) s.Use(IslandMotion.Open.R, IslandMotion.Open.D);
-        _w.Target = OpenW; _h.Target = _openH; _top.Target = OpenCornersNow.Top; _bottom.Target = OpenCornersNow.Bottom;
+        _w.Target = PanelW; _h.Target = PanelH; _top.Target = OpenCornersNow.Top; _bottom.Target = OpenCornersNow.Bottom;
         _swellW.Target = _swellH.Target = _lean.Target = 0;
         _collapseOrigin = null;
         if (_taskbar) TaskbarOpened();
@@ -275,6 +345,7 @@ public partial class IslandWindow : Window, IIslandHost
     {
         if (!_open) return;
         _open = false;
+        _previewHeld = false; // any other end of the preview's hold releases it
         FaceKeys(false);
         _media.Web.SetOpen(false);
         EndDrop(); _shelf.SetPanelHovered(false);
@@ -334,8 +405,9 @@ public partial class IslandWindow : Window, IIslandHost
         {
             var stay = new Rect(r.Left - StaySide, r.Top - (_anchorBottom ? StayBottom : StayTop), r.Width + StaySide * 2, r.Height + StayTop + StayBottom);
             bool dragging = down && stay.Contains(_dragFrom); // a drag that started on the panel (the scrubber) keeps it open
+            PreviewVisit(stay.Contains(p));
             // a drag out of the shelf holds the panel until it's over
-            if (!stay.Contains(p) && !_keyboard && !_hold && !dragging && !ShelfView.DraggingOut) Close_();
+            if (!stay.Contains(p) && !_keyboard && !_hold && !_previewHeld && !dragging && !ShelfView.DraggingOut) Close_();
         }
         if (!down) _dragFrom = p;
     }
@@ -361,6 +433,7 @@ public partial class IslandWindow : Window, IIslandHost
         if (_taskbar) { DrawTaskbar(); return; }
         var r = IslandRect();
         Geometry geo;
+        double pinch = 0;
         if (_floating)
         {
             double rad = Math.Min(_bottom.Value, r.Height / 2);
@@ -368,7 +441,7 @@ public partial class IslandWindow : Window, IIslandHost
         }
         else
         {
-            double pinch = !_open && _collapseOrigin is { } o ? IslandMotion.Taper(new Size(_w.Value, _h.Value), o, new Size(_collapsedW, CollapsedH)) : 0;
+            pinch = !_open && _collapseOrigin is { } o ? IslandMotion.Taper(new Size(_w.Value, _h.Value), o, new Size(_collapsedW, CollapsedH)) : 0;
             geo = IslandMotion.Outline(r.Width, r.Height, _top.Value, _bottom.Value, pinch);
         }
         Canvas.SetLeft(Fill, r.Left); Canvas.SetTop(Fill, r.Top); Fill.Data = geo;
@@ -376,11 +449,13 @@ public partial class IslandWindow : Window, IIslandHost
         LayoutPages();
 
         // content: the open face fades in only past 65% of the way open; the pill's content is gone by 35%
-        double progress = Math.Clamp((_w.Value - _collapsedW) / Math.Max(1, OpenW - _collapsedW), 0, 1.2);
+        double progress = Math.Clamp((_w.Value - _collapsedW) / Math.Max(1, PanelW - _collapsedW), 0, 1.2);
+        ApplyLook(geo, r, progress, $"{r.Left:F1},{r.Top:F1},{r.Width:F1},{r.Height:F1},{_top.Value:F2},{_bottom.Value:F2},{pinch:F2},{_floating}");
         double openOpacity = Math.Clamp((progress - 0.65) / 0.3, 0, 1);
         double pillOpacity = Math.Clamp(1 - progress / 0.35, 0, 1);
         ExpandedRoot.Opacity = openOpacity;
-        ExpandedRoot.Height = Math.Max(_openH, r.Height);
+        // Prism's lip is glass below the content: the content's room stays what it is in every other background
+        ExpandedRoot.Height = Math.Max(_openH, r.Height - Lip);
         // Top too: taskbar mode moves the content down to its pop-up panel, and it has to come back up
         Canvas.SetLeft(ExpandedRoot, (r.Width - OpenW) / 2); Canvas.SetTop(ExpandedRoot, 0);
         ExpandedRoot.IsHitTestVisible = _open && openOpacity > 0.5;
@@ -425,5 +500,38 @@ public partial class IslandWindow : Window, IIslandHost
 
     public void ShowFace(IslandFace face) => UI(() => ShowPlace(face));
 
-    protected override void OnClosing(CancelEventArgs e) { CompositionTarget.Rendering -= OnFrame; _tick.Stop(); _wave.Stop(); base.OnClosing(e); }
+    // ---------------- the Settings window's live preview (his SettingsPreview) ----------------
+    bool _previewHeld, _previewVisited;
+
+    /// A setting the open island shows was changed in Settings: open the island, held, on the face it's about
+    /// (null: where it is). Never over what's under way: a drop or a field taking keys wins outright, and a Claude
+    /// request on screen keeps its face. Only a hold it made is the preview's to end.
+    public void PreviewSetting(IslandFace? face)
+    {
+        if (_dropping || _keyboard) return;
+        bool request = Claude.NeedsAttention && _place == IslandFace.Claude;
+        if (!request && face is { } f && _order.Contains(f) && _place != f) ShowPlace(f);
+        if (!_open) { Open(); _previewHeld = true; _previewVisited = false; }
+    }
+
+    /// Settings closed, or Isle stopped being the active app: put away an island the preview opened.
+    public void EndPreview()
+    {
+        if (!_previewHeld) return;
+        _previewHeld = false;
+        if (!_hold && !_keyboard) Close_();
+    }
+
+    /// The pointer's visit ends the hold: from then on it's an ordinary hover.
+    void PreviewVisit(bool inside)
+    {
+        if (!_previewHeld) return;
+        if (inside) _previewVisited = true;
+        else if (_previewVisited) _previewHeld = false;
+    }
+
+    /// Where the island sits, for Settings: "top", "floating" or "taskbar".
+    public string Placement => _taskbar ? "taskbar" : _floating ? "floating" : "top";
+
+    protected override void OnClosing(CancelEventArgs e) { CompositionTarget.Rendering -= OnFrame; _tick.Stop(); _wave.Stop(); _backdrop?.Close(); base.OnClosing(e); }
 }
