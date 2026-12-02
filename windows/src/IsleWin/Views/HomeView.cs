@@ -103,8 +103,8 @@ public sealed class HomeView : Grid
 
         _dots.State = _claude.MarkerState;
         _dots.Primary = _claude.PalettePrimary; _dots.Secondary = _claude.PaletteSecondary; _dots.Accent = _claude.PaletteAccent;
-        _c1.Text = _claude.HasSession ? _claude.CollapsedWord.TrimEnd('…') : "No session";
-        _c2.Text = !_claude.HasSession ? "" : _claude.HasAgents ? _claude.AgentsLine : _claude.SessionsLine;
+        _c1.Text = !_claude.HasSession ? "No session" : _claude.Limit?.Title ?? _claude.CollapsedWord.TrimEnd('…');
+        _c2.Text = !_claude.HasSession ? "" : _claude.TileLine;
 
         // a tile that needs you is lit a little brighter
         if (!_musicTile.IsMouseOver) _musicTile.Background = IsleStyle.White(0.07);

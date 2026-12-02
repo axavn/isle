@@ -433,10 +433,23 @@ public static class TranscriptReader
         foreach (var n in Tail(transcriptPath, maxBytes))
         {
             var role = Role(n);
-            if (role == "assistant" && Text(n) is { Length: > 0 } t) limit = ClaudeText.ParseLimit(t);
+            if (role == "assistant" && Text(n) is { Length: > 0 } t)
+            {
+                limit = ClaudeText.ParseLimit(t);
+                if (limit != null && ResetEpoch(n) is { } at) limit = limit with { ResetsAt = at };
+            }
             else if (limit != null && J.Str(n, "type") == "system" && ClaudeText.ParseContinue(J.Str(n, "content")) is { } at) limit = limit with { ContinuesAt = at };
         }
         return limit;
+    }
+
+    /// The exact reset Claude Code keeps on the limit's record: `quotaLimits.resetsAt`, else the API error's, in
+    /// epoch seconds.
+    static DateTimeOffset? ResetEpoch(JsonNode n)
+    {
+        foreach (var v in new[] { n["quotaLimits"]?["resetsAt"], n["apiErrorParams"]?["rate_limit_info"]?["resetsAt"] })
+            if (v is JsonValue jv && jv.TryGetValue<long>(out var s) && s > 0) return DateTimeOffset.FromUnixTimeSeconds(s);
+        return null;
     }
 
     public static bool ContainsUserText(string transcriptPath, string text, int maxBytes = 65536) =>
@@ -485,7 +498,7 @@ public static class HookHandler
                 var st = J.ParseState(arg) ?? ClaudeState.Working;
                 // ask-question runs in parallel for AskUserQuestion and must not be overwritten.
                 if (st == ClaudeState.Working && isPre && tool == "AskUserQuestion") st = ClaudeState.NeedsQuestion;
-                if (st == ClaudeState.Working && isPre && tool != null) Write(st, tool, J.Target(n["tool_input"], 120));
+                if (st == ClaudeState.Working && isPre && tool != null) Write(st, tool, J.Target(n["tool_input"], ClaudeActivity.TargetCap));
                 else if (st == ClaudeState.Done) Write(st, lastMessage: J.Str(n, "last_assistant_message") is { } m ? J.Cut(m, 300) : null);
                 else Write(st);
                 return "";
@@ -516,11 +529,11 @@ public static class HookHandler
             case "ask":
                 // Claude Code raises a PermissionRequest for AskUserQuestion once ask-question gave no answer
                 // (timeout, "Answer in terminal"): it is the same question in the terminal, not an approval.
-                if (tool == "AskUserQuestion") { Write(ClaudeState.NeedsQuestion, tool, J.Target(n["tool_input"], 120)); return ""; }
-                Write(ClaudeState.NeedsApproval, tool, J.Target(n["tool_input"], 120));
+                if (tool == "AskUserQuestion") { Write(ClaudeState.NeedsQuestion, tool, J.Target(n["tool_input"], ClaudeActivity.TargetCap)); return ""; }
+                Write(ClaudeState.NeedsApproval, tool, J.Target(n["tool_input"], ClaudeActivity.TargetCap));
                 return Block(paths, id, "permission", n, TimeSpan.FromSeconds(300));
             case "ask-question":
-                Write(ClaudeState.NeedsQuestion, tool, J.Target(n["tool_input"], 120));
+                Write(ClaudeState.NeedsQuestion, tool, J.Target(n["tool_input"], ClaudeActivity.TargetCap));
                 // nothing to pick from: only the terminal can answer it
                 if (!(n["tool_input"]?["questions"] is JsonArray { Count: > 0 } qa && qa.All(q => q?["options"] is JsonArray { Count: > 0 }))) return "";
                 return Block(paths, id, "question", n, TimeSpan.FromSeconds(45));

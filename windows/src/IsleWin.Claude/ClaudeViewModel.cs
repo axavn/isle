@@ -105,7 +105,7 @@ public sealed class ClaudeViewModel : INotifyPropertyChanged
     public string WorkingWord => _liveVerb ?? WorkingWords[_wordIndex];
 
     /// The one word on the collapsed island, as Isle words it.
-    public string CollapsedWord => Limit != null ? "Limit" : State switch
+    public string CollapsedWord => Limit != null ? Limit.IslandWordAt(DateTimeOffset.Now) : State switch
     {
         ClaudeState.Working => WorkingWord + "…",
         ClaudeState.NeedsApproval or ClaudeState.NeedsQuestion => _pending?.Kind == RequestKind.Permission ? "Approve" : "Question",
@@ -133,7 +133,7 @@ public sealed class ClaudeViewModel : INotifyPropertyChanged
     };
 
     /// The line under the headline.
-    public string Detail => Limit != null ? Limit.Detail : State switch
+    public string Detail => Limit != null ? Limit.DetailAt(DateTimeOffset.Now) : State switch
     {
         ClaudeState.Done or ClaudeState.WaitingInput => DoneSummary,
         ClaudeState.Working or ClaudeState.Compacting => ToolLine,
@@ -143,8 +143,14 @@ public sealed class ClaudeViewModel : INotifyPropertyChanged
     };
     public bool HasDetail => Detail.Length > 0 && !ShowApproval && !ShowQuestion;
 
-    /// "3s ago" beside the project.
-    public string Ago => _cur == null ? "" : AgoShort(DateTimeOffset.UtcNow - _cur.UpdatedAt);
+    /// "3s ago" beside the project; on a usage limit, the live countdown to its reset ("in 2h 14m").
+    public string Ago => _cur == null ? "" : Limit?.CountdownAt(DateTimeOffset.Now) ?? AgoShort(DateTimeOffset.UtcNow - _cur.UpdatedAt);
+
+    /// The home tile's second line: its agents, else the countdown to a limit's reset, else what it's doing.
+    public string TileLine => HasAgents ? AgentsLine
+        : Limit?.CountdownAt(DateTimeOffset.Now) is { } c ? "Resets " + c
+        : IsThinking && Sessions.Count <= 1 && ToolLine.Length > 0 ? ToolLine
+        : SessionsLine;
     static string AgoShort(TimeSpan t) => t.TotalSeconds < 60 ? $"{Math.Max(0, (int)t.TotalSeconds)}s ago" : t.TotalMinutes < 60 ? $"{(int)t.TotalMinutes}m ago" : t.TotalHours < 24 ? $"{(int)t.TotalHours}h ago" : $"{(int)t.TotalDays}d ago";
 
     /// "+2" chip: the other live sessions.
@@ -304,7 +310,8 @@ public sealed class ClaudeViewModel : INotifyPropertyChanged
     public bool ShowWorking => State is ClaudeState.Working or ClaudeState.Compacting or ClaudeState.Idle;
     public bool ShowFailed => State == ClaudeState.Failed;
     public bool ShowToolLine => !string.IsNullOrEmpty(_cur?.Tool);
-    public string ToolLine => _cur?.Tool is { Length: > 0 } t ? (string.IsNullOrEmpty(_cur.ToolTarget) ? t : $"{t} · {_cur.ToolTarget}") : "";
+    /// "Editing App.cs", "Running dotnet": the last tool reported, as Isle words it.
+    public string ToolLine => ClaudeActivity.Phrase(_cur?.Tool, _cur?.ToolTarget) ?? "";
     public string ErrorText => _cur?.ErrorType ?? "unknown error";
     public bool HasOthers => OtherSessionsLine.Length > 0;
 
@@ -476,7 +483,7 @@ public sealed class ClaudeViewModel : INotifyPropertyChanged
 
     static string BuildStatus(SessionStatus? s, DateTimeOffset now) => s == null ? "No session" : s.State switch
     {
-        ClaudeState.Working => string.IsNullOrEmpty(s.Tool) ? "Working" : "Running " + s.Tool + (string.IsNullOrEmpty(s.ToolTarget) ? "" : " · " + s.ToolTarget),
+        ClaudeState.Working => ClaudeActivity.Phrase(s.Tool, s.ToolTarget) ?? "Working",
         ClaudeState.Compacting => "Compacting context",
         ClaudeState.NeedsApproval => "Needs approval",
         ClaudeState.NeedsQuestion => "Has a question",
