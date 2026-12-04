@@ -1,6 +1,6 @@
 # Where we left off
 
-_Last updated: 2026-12-02 (session 4: activity line, limit countdown, Settings window, Glass/Prism, hero clipping fix)_
+_Last updated: 2026-12-04 (Glass dark box was a stale exe from the retired folder; ce85f95 not pushed yet)_
 
 This file replaces `SESSION.md` as the session handoff. Read it at the start of every session.
 
@@ -41,7 +41,9 @@ dotnet test tests/IsleWin.Tests          # 144 tests, all passing
 Since 2026-12-02 the project is a real git checkout of the fork: **`C:\Users\alexn\isle`**, branch
 `windows-port`, Windows code in its `windows/` folder (work from there). Remotes: `origin` = axavn/isle,
 `upstream` = matthewhamilton3141/isle. The old plain folder `C:\Users\alexn\isle-windows` is retired (left in
-place, not deleted; nothing reads it).
+place, not deleted; nothing reads it). **Never run its `IsleWin.exe`**: it's a pre-ce85f95 build whose Glass draws
+a dark box around the island (on 2026-12-04 that stale exe was what ran, and the "fixed" bug came back).
+The windows-v0.1.0 zip (da9baa1) predates the fix too.
 - Push: commit in small, buildable steps (end each message with the Co-Authored-By line), then
   `git push origin windows-port`.
 - The fork's `main` mirrors Matthew's upstream (fast-forward only). `windows-port` is upstream main plus
@@ -55,7 +57,7 @@ place, not deleted; nothing reads it).
 - Released: **windows-v0.1.0** (pre-release, 2026-12-02, from da9baa1):
   https://github.com/axavn/isle/releases/tag/windows-v0.1.0
 
-Only push when the user asks. Everything through session 4 is pushed: `windows-port` at 98915cb (session 4 as
+Only push when the user asks. Not pushed: ce85f95 (Glass's blur cut to the outline). Everything through session 4 is pushed: `windows-port` at 98915cb (session 4 as
 four commits: activity line + countdown, hero clipping, Settings + looks, docs; each builds alone); `main` at
 7c9c8cf = his 1.3.2, which is still his latest. His upstream also has an old, unmerged `feat/windows-update`
 branch (an Electron port from 0.4.0) that uses a `windows/` folder too: it would clash if he ever merged it.
